@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I LOVE YOU Akniyet</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Outfit:wght@300;600&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1a000a 0%, #050002 100%);
+            font-family: 'Outfit', sans-serif;
+        }
+
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        #video-container {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 150px;
+            height: 112px;
+            z-index: 2;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 50, 100, 0.3);
+            box-shadow: 0 4px 15px rgba(255, 50, 100, 0.2);
+            opacity: 0.7;
+            transition: opacity 0.3s, transform 0.3s;
+            transform: scaleX(-1);
+            display: none;
+        }
+
+        #video-container.visible {
+            display: block;
+        }
+
+        #video-container:hover {
+            opacity: 1;
+            transform: scaleX(-1) scale(1.1);
+        }
+
+        #input_video,
+        #output_canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 3;
+            color: #fff;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 5rem;
+            font-family: 'Dancing Script', cursive;
+            color: #ff4d6d;
+            text-shadow: 0 0 20px rgba(255, 77, 109, 0.6), 0 0 40px rgba(255, 77, 109, 0.4);
+            z-index: 4;
+        }
+
+        @keyframes pulseText {
+            0% {
+                transform: scale(1);
+                text-shadow: 0 0 20px rgba(255, 77, 109, 0.6);
+            }
+
+            100% {
+                transform: scale(1.05);
+                text-shadow: 0 0 30px rgba(255, 77, 109, 0.9), 0 0 50px rgba(255, 77, 109, 0.6);
+            }
+        }
+
+        .status {
+            font-size: 1.2rem;
+            color: #ff99ac;
+            margin-top: 15px;
+            letter-spacing: 2px;
+            font-weight: 300;
+            opacity: 0.8;
+            z-index: 4;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            text-align: left;
+            z-index: 4;
+            color: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .highlight {
+            color: #ff4d6d;
+            font-weight: 600;
+        }
+
+        #start-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #1a000a 0%, #050002 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            transition: opacity 1s;
+        }
+
+        #start-button {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            font-family: 'Dancing Script', cursive;
+            background: transparent;
+            color: #ff4d6d;
+            border: 2px solid #ff4d6d;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 0 15px rgba(255, 77, 109, 0.3);
+            margin-top: 20px;
+        }
+
+        #start-button:hover {
+            background: #ff4d6d;
+            color: white;
+            box-shadow: 0 0 30px rgba(255, 77, 109, 0.6);
+            transform: scale(1.1);
+        }
+
+        #loading {
+            color: #ff4d6d;
+            font-size: 1.2rem;
+            font-family: 'Dancing Script', cursive;
+            text-shadow: 0 0 10px rgba(255, 77, 109, 0.5);
+            margin-bottom: 20px;
+        }
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+
+<body>
+    <div id="start-overlay">
+        <div id="loading">✨ Preparing the Magic...</div>
+    </div>
+
+    <div id="ui-layer">
+        <div class="status" id="status-text">Ready for interaction...</div>
+    </div>
+
+    <div class="controls" id="ui-controls">
+        <div>✨ <b>Interactions:</b></div>
+        <div>• <span class="highlight">Mouse Move:</span> Interact with Particles</div>
+        <div style="margin-top: 5px; opacity: 0.6; font-size: 0.75rem;">--- With Camera ---</div>
+        <div>• <span class="highlight">1 Hand (Open):</span> Text Only</div>
+        <div>• <span class="highlight">1 Hand (Fist):</span> Heart Only</div>
+        <div>• <span class="highlight">2 Hands:</span> Show Both ✨</div>
+    </div>
+
+    <div id="video-container">
+        <video id="input_video"></video>
+        <canvas id="output_canvas"></canvas>
+    </div>
+
+    <script id="vertexShader" type="x-shader/x-vertex">
+        uniform float uTime;
+        uniform float uScale;
+        uniform vec3 uHandPosHeart;
+        uniform vec3 uHandPosText;
+        uniform float uHandActiveHeart;
+        uniform float uHandActiveText;
+        uniform float uPulseHeart;
+        uniform float uPulseText;
+        uniform float uVisibilityHeart;
+        uniform float uVisibilityText;
+        uniform float uClapFactor;
+        uniform float uExplosion; // 0 to 1
+        uniform vec3 uHandVelHeart;
+        uniform vec3 uHandVelText;
+        uniform vec3 uMousePos;
+        uniform float uMouseActive;
+
+        attribute float aSize;
+        attribute float aType; // 0 for heart, 1 for text
+        attribute vec3 aOffset; // Pre-scattered position
+
+        varying vec3 vColor;
+        varying float vType;
+        varying float vDistance;
+
+        #define PI 3.14159265359
+
+        void main() {
+            vType = aType;
+            float visibility = (aType < 0.5) ? uVisibilityHeart : uVisibilityText;
+            
+            vec3 targetPos = position;
+            vec3 formationPos = mix(aOffset, targetPos, smoothstep(0.0, 0.8, visibility));
+            
+            if (visibility < 0.01) {
+                gl_Position = vec4(10.0, 10.0, 10.0, 1.0);
+                return;
+            }
+            
+            vec3 pos = formationPos;
+            
+            // Premium Multi-Frequency Swaying (Natural "Sea-like" movement)
+            pos.x += sin(uTime * 0.3 + position.y * 0.05) * 2.5;
+            pos.x += cos(uTime * 0.7 + position.z * 0.1) * 1.5;
+            pos.y += sin(uTime * 0.4 + position.x * 0.05) * 2.5;
+            pos.y += sin(uTime * 0.8 + position.z * 0.1) * 1.0;
+            pos.z += cos(uTime * 0.5 + position.x * 0.1) * 2.0;
+
+            // Hand Clapping & Burst Effects
+            if (uClapFactor > 0.01 || uExplosion > 0.01) {
+                // Synchronized Heartbeat
+                float heartbeat = pow(sin(uTime * 10.0), 6.0) * uClapFactor * 8.0;
+                pos += normalize(pos) * heartbeat;
+                
+                // Lover's Burst (Expansion)
+                float burst = uExplosion * 150.0;
+                pos += normalize(pos) * (burst + sin(uTime * 5.0 + vDistance) * 5.0 * uExplosion);
+                
+                // Doubling/Ghosting Effect
+                float ghost = fract(uTime * 1.5) * uClapFactor;
+                if (ghost > 0.0) {
+                    pos *= (1.0 + ghost * 0.3);
+                }
+            }
+
+            // Hand Interactions & Swipe Scatter
+            if (aType < 0.5) { // HEART
+                if (uHandActiveHeart > 0.5) {
+                    vec3 dir = pos - uHandPosHeart;
+                    float dist = length(dir);
+                    if (dist < 20.0) {
+                        float force = 1.0 - dist / 20.0;
+                        pos += normalize(dir) * force * 10.0;
+                        // Swipe force
+                        pos += uHandVelHeart * force * 2.0;
+                    }
+                }
+            } else { // TEXT
+                if (uHandActiveText > 0.5) {
+                    vec3 dir = pos - uHandPosText;
+                    float dist = length(dir);
+                    if (dist < 15.0) {
+                        float force = 1.0 - dist / 15.0;
+                        pos += normalize(dir) * force * 8.0;
+                        // Swipe force
+                        pos += uHandVelText * force * 2.0;
+                    }
+                }
+            }
+
+            // Mouse Interaction
+            if (uMouseActive > 0.5) {
+                vec3 dir = pos - uMousePos;
+                float dist = length(dir);
+                if (dist < 20.0) {
+                    pos += normalize(dir) * (1.0 - dist / 20.0) * 5.0;
+                }
+            }
+
+            pos *= uScale;
+            vDistance = length(pos);
+
+            // Premium Color Dynamics
+            if (aType < 0.5) {
+                // Multi-layered pink/red/purple pulse
+                float pulse = sin(uTime * 2.0 + vDistance * 0.2) * 0.5 + 0.5;
+                vColor = mix(vec3(1.0, 0.1, 0.3), vec3(0.8, 0.0, 0.6), pulse);
+                vColor += vec3(0.2, 0.0, 0.1) * sin(uTime * 5.0); // Subtle shimmer
+            } else {
+                vColor = vec3(1.0, 0.95, 1.0); // Elegant Diamond White
+                vColor += vec3(0.0, 0.1, 0.2) * sin(uTime * 3.0 + vDistance * 0.5); // Subtle iridescent tint
+            }
+
+            vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+            gl_Position = projectionMatrix * mvPosition;
+            
+            float sizeMultiplier = (aType < 0.5) ? 1.8 : 1.0;
+            gl_PointSize = (aSize * sizeMultiplier * uScale) * (300.0 / -mvPosition.z);
+        }
+    </script>
+
+    <script id="fragmentShader" type="x-shader/x-fragment">
+        uniform float uTime;
+        uniform float uClapFactor;
+        varying vec3 vColor;
+        varying float vType;
+        varying float vDistance;
+        
+        void main() {
+            vec2 coord = gl_PointCoord - vec2(0.5);
+            float dist = length(coord);
+            if(dist > 0.5) discard;
+            
+            float alpha = 1.0;
+            if (uClapFactor > 0.5) {
+                // Disappear effect during deep clap
+                alpha = 1.0 - (uClapFactor - 0.5) * 2.0;
+            }
+
+            float strength = 1.0 - (dist * 2.0);
+            strength = pow(strength, 2.5);
+
+            // Core glow
+            float glow = exp(-dist * 4.0);
+            
+            vec3 finalColor = vColor;
+            
+            gl_FragColor = vec4(finalColor, (strength + glow * 0.5) * alpha);
+        }
+    </script>
+
+    <script>
+        // --- CONSTANTS & CONFIG ---
+        const HEART_COUNT = 20000;
+        const PETAL_COUNT = 300;
+        const TEXT_STRING = "FALLING FOR YOU";
+        const STAR_COUNT = 1500;
+
+        // --- SCENE SETUP ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 60;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        document.body.appendChild(renderer.domElement);
+
+        const renderScene = new THREE.RenderPass(scene, camera);
+        const bloomPass = new THREE.UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 1.6, 0.5, 0.9);
+        bloomPass.threshold = 0.1; bloomPass.strength = 1.4; bloomPass.radius = 0.8;
+
+        const composer = new THREE.EffectComposer(renderer);
+        composer.addPass(renderScene); composer.addPass(bloomPass);
+
+        // --- PARTICLE DATA GENERATION ---
+        function createStarField() {
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(STAR_COUNT * 3);
+            const sizes = new Float32Array(STAR_COUNT);
+            const colors = new Float32Array(STAR_COUNT * 3);
+
+            for (let i = 0; i < STAR_COUNT; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 600;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 600;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 600;
+                sizes[i] = Math.random() * 2.5 + 0.5;
+
+                // Varied star colors (Cinematic palette)
+                const r = 0.8 + Math.random() * 0.2;
+                const g = 0.8 + Math.random() * 0.2;
+                const b = 0.9 + Math.random() * 0.1;
+                colors[i * 3] = r; colors[i * 3 + 1] = g; colors[i * 3 + 2] = b;
+            }
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 1.0,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.6,
+                blending: THREE.AdditiveBlending
+            });
+            return new THREE.Points(geometry, material);
+        }
+
+        function createParticleSystem() {
+            const textParticles = generateTextParticles(TEXT_STRING);
+            const totalParticles = HEART_COUNT + textParticles.length;
+            const geometry = new THREE.BufferGeometry();
+            const posArray = new Float32Array(totalParticles * 3);
+            const offsetArray = new Float32Array(totalParticles * 3);
+            const sizeArray = new Float32Array(totalParticles);
+            const typeArray = new Float32Array(totalParticles);
+
+            for (let i = 0; i < HEART_COUNT; i++) {
+                const phi = Math.random() * Math.PI * 2;
+                const u = Math.random() * 2 - 1; // For 3D depth
+
+                // Voluminous 3D Heart Formula
+                const x = 16 * Math.pow(Math.sin(phi), 3);
+                const y = 13 * Math.cos(phi) - 5 * Math.cos(2 * phi) - 2 * Math.cos(3 * phi) - Math.cos(4 * phi);
+                const z = 8 * Math.pow(Math.cos(phi), 2) * u; // Depth factor
+
+                const noise = (Math.random() - 0.5) * 2.0;
+                posArray[i * 3] = x + noise;
+                posArray[i * 3 + 1] = y + noise;
+                posArray[i * 3 + 2] = z + noise;
+
+                const r = 150 + Math.random() * 150;
+                const theta = Math.random() * Math.PI * 2;
+                const p = Math.random() * Math.PI;
+                offsetArray[i * 3] = r * Math.sin(p) * Math.cos(theta);
+                offsetArray[i * 3 + 1] = r * Math.sin(p) * Math.sin(theta);
+                offsetArray[i * 3 + 2] = r * Math.cos(p);
+
+                sizeArray[i] = Math.random() * 0.8 + 0.2; typeArray[i] = 0;
+            }
+
+            for (let i = 0; i < textParticles.length; i++) {
+                const idx = HEART_COUNT + i;
+                posArray[idx * 3] = textParticles[i].x;
+                posArray[idx * 3 + 1] = textParticles[i].y + 25;
+                posArray[idx * 3 + 2] = textParticles[i].z;
+
+                const r = 150 + Math.random() * 150;
+                const theta = Math.random() * Math.PI * 2;
+                const p = Math.random() * Math.PI;
+                offsetArray[idx * 3] = r * Math.sin(p) * Math.cos(theta);
+                offsetArray[idx * 3 + 1] = r * Math.sin(p) * Math.sin(theta);
+                offsetArray[idx * 3 + 2] = r * Math.cos(p);
+
+                sizeArray[idx] = Math.random() * 0.5 + 0.5; typeArray[idx] = 1;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            geometry.setAttribute('aOffset', new THREE.BufferAttribute(offsetArray, 3));
+            geometry.setAttribute('aSize', new THREE.BufferAttribute(sizeArray, 1));
+            geometry.setAttribute('aType', new THREE.BufferAttribute(typeArray, 1));
+            return geometry;
+        }
+
+        function createPetals() {
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(PETAL_COUNT * 3);
+            const sizes = new Float32Array(PETAL_COUNT);
+            const velocities = new Float32Array(PETAL_COUNT * 3);
+
+            for (let i = 0; i < PETAL_COUNT; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 200;
+                positions[i * 3 + 1] = Math.random() * 200 - 100;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 100;
+                sizes[i] = Math.random() * 1.5 + 1.0;
+                velocities[i * 3] = (Math.random() - 0.5) * 0.2;
+                velocities[i * 3 + 1] = -(Math.random() * 0.1 + 0.05);
+                velocities[i * 3 + 2] = (Math.random() - 0.5) * 0.1;
+            }
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+            geometry.setAttribute('velocity', new THREE.BufferAttribute(velocities, 3));
+
+            const material = new THREE.PointsMaterial({
+                color: 0xff6b8b,
+                size: 2.0,
+                transparent: true,
+                opacity: 0.6,
+                map: createCircleTexture(),
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            return new THREE.Points(geometry, material);
+        }
+
+        function createCircleTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64; canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(32, 32, 32, 0, Math.PI * 2); ctx.fill();
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createNebula() {
+            const geometry = new THREE.PlaneGeometry(2, 2);
+            const material = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uColor1: { value: new THREE.Color(0x1a0510) },
+                    uColor2: { value: new THREE.Color(0x050a1a) }
+                },
+                vertexShader: `
+                    varying vec2 vUv;
+                    void main() {
+                        vUv = uv;
+                        gl_Position = vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    uniform float uTime;
+                    uniform vec3 uColor1;
+                    uniform vec3 uColor2;
+                    varying vec2 vUv;
+                    
+                    float noise(vec2 p) {
+                        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+                    }
+                    
+                    void main() {
+                        vec2 p = vUv * 2.0 - 1.0;
+                        float n = noise(vUv + uTime * 0.05);
+                        vec3 color = mix(uColor1, uColor2, 0.5 + 0.5 * sin(uTime * 0.1 + p.x));
+                        color += 0.05 * sin(uTime * 0.2 + p.y * 10.0);
+                        gl_FragColor = vec4(color, 1.0);
+                    }
+                `,
+                depthWrite: false, depthTest: false
+            });
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.renderOrder = -1;
+            return mesh;
+        }
+
+        function generateTextParticles(text) {
+            const canv = document.createElement('canvas'); const ctx = canv.getContext('2d');
+            canv.width = 800; canv.height = 150;
+            ctx.fillStyle = 'white'; ctx.font = `700 80px 'Outfit'`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(text, canv.width / 2, canv.height / 2);
+            const imageData = ctx.getImageData(0, 0, canv.width, canv.height).data;
+            const pts = [];
+            for (let y = 0; y < canv.height; y += 2) {
+                for (let x = 0; x < canv.width; x += 2) {
+                    if (imageData[(y * canv.width + x) * 4 + 3] > 128) {
+                        pts.push({ x: (x - canv.width / 2) * 0.12, y: (canv.height / 2 - y) * 0.12, z: (Math.random() - 0.5) * 2 });
+                    }
+                }
+            }
+            return pts;
+        }
+
+        // --- STATE & INTERACTION ---
+        const clock = new THREE.Clock();
+        let targetScale = 1.0, currentScale = 1.0;
+        let tHeartPulse = 0, cHeartPulse = 0, tTextPulse = 0, cTextPulse = 0;
+        let tHeartVis = 0.0, cHeartVis = 0, tTextVis = 0.0, cTextVis = 0;
+        let tClapFactor = 0.0, cClapFactor = 0.0;
+        let tExplosion = 0.0, cExplosion = 0.0;
+        let lastHandPos = { Heart: new THREE.Vector3(), Text: new THREE.Vector3() };
+        let handVel = { Heart: new THREE.Vector3(), Text: new THREE.Vector3() };
+        let mouse = new THREE.Vector2(-999, -999);
+        let raycaster = new THREE.Raycaster();
+        let isStarted = false;
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        // Click pulse removed for less turbulence
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = clock.getElapsedTime();
+
+            if (window.pointsMaterial) {
+                window.pointsMaterial.uniforms.uTime.value = time;
+                cHeartPulse += (tHeartPulse - cHeartPulse) * 0.1;
+                cTextPulse += (tTextPulse - cTextPulse) * 0.1;
+                window.pointsMaterial.uniforms.uPulseHeart.value = cHeartPulse;
+                window.pointsMaterial.uniforms.uPulseText.value = cTextPulse;
+                tHeartPulse *= 0.95; tTextPulse *= 0.95;
+
+                cHeartVis += (tHeartVis - cHeartVis) * 0.05;
+                cTextVis += (tTextVis - cTextVis) * 0.05;
+                window.pointsMaterial.uniforms.uVisibilityHeart.value = cHeartVis;
+                window.pointsMaterial.uniforms.uVisibilityText.value = cTextVis;
+
+                currentScale += (targetScale - currentScale) * 0.05;
+                window.pointsMaterial.uniforms.uScale.value = currentScale;
+
+                cClapFactor += (tClapFactor - cClapFactor) * 0.05;
+                window.pointsMaterial.uniforms.uClapFactor.value = cClapFactor;
+
+                // Explosion logic
+                if (cClapFactor > 0.98 && tExplosion === 0) {
+                    tExplosion = 1.0;
+                } else if (tExplosion > 0) {
+                    tExplosion *= 0.96; // Fade out physics force
+                    if (tExplosion < 0.01) tExplosion = 0;
+                }
+                cExplosion += (tExplosion - cExplosion) * 0.1;
+                window.pointsMaterial.uniforms.uExplosion.value = cExplosion;
+
+                if (isStarted) {
+                    raycaster.setFromCamera(mouse, camera);
+                    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+                    const intersectPoint = new THREE.Vector3();
+                    raycaster.ray.intersectPlane(plane, intersectPoint);
+                    window.pointsMaterial.uniforms.uMousePos.value.copy(intersectPoint);
+                    window.pointsMaterial.uniforms.uMouseActive.value = 1.0;
+                }
+            }
+
+            if (window.stars) {
+                window.stars.rotation.y = time * 0.02;
+                window.stars.rotation.x = time * 0.01;
+                // Premium Twinkle logic
+                window.stars.material.opacity = (Math.max(cHeartVis, cTextVis) * 0.5) * (0.7 + 0.3 * Math.sin(time * 2.0));
+            }
+
+            if (window.nebula) {
+                window.nebula.material.uniforms.uTime.value = time;
+            }
+
+            if (window.petals) {
+                const pos = window.petals.geometry.attributes.position.array;
+                const vel = window.petals.geometry.attributes.velocity.array;
+                for (let i = 0; i < PETAL_COUNT; i++) {
+                    pos[i * 3] += vel[i * 3];
+                    pos[i * 3 + 1] += vel[i * 3 + 1];
+                    pos[i * 3 + 2] += vel[i * 3 + 2];
+
+                    // Hand interaction with petals
+                    if (cHeartVis > 0.1) {
+                        const dx = pos[i * 3] - window.pointsMaterial.uniforms.uHandPosHeart.value.x;
+                        const dy = pos[i * 3 + 1] - window.pointsMaterial.uniforms.uHandPosHeart.value.y;
+                        const d = Math.sqrt(dx * dx + dy * dy);
+                        if (d < 30) {
+                            pos[i * 3] += dx / d * 2;
+                            pos[i * 3 + 1] += dy / d * 2;
+                        }
+                    }
+
+                    if (pos[i * 3 + 1] < -120) {
+                        pos[i * 3 + 1] = 120;
+                        pos[i * 3] = (Math.random() - 0.5) * 200;
+                    }
+                }
+                window.petals.geometry.attributes.position.needsUpdate = true;
+                window.petals.material.opacity = Math.max(cHeartVis, cTextVis) * 0.6;
+            }
+
+            composer.render();
+        }
+
+        // --- INITIALIZATION ---
+        const startOverlay = document.getElementById('start-overlay');
+        const statusText = document.getElementById('status-text');
+
+        function autoStart() {
+            isStarted = true;
+            startOverlay.style.opacity = '0';
+            setTimeout(() => {
+                startOverlay.style.display = 'none';
+                startCamera();
+            }, 1000);
+        }
+
+        function initScene() {
+            const material = new THREE.ShaderMaterial({
+                vertexShader: document.getElementById('vertexShader').textContent,
+                fragmentShader: document.getElementById('fragmentShader').textContent,
+                uniforms: {
+                    uTime: { value: 0 }, uScale: { value: 1.0 },
+                    uHandPosHeart: { value: new THREE.Vector3() }, uHandPosText: { value: new THREE.Vector3() },
+                    uHandActiveHeart: { value: 0 }, uHandActiveText: { value: 0 },
+                    uHandVelHeart: { value: new THREE.Vector3() }, uHandVelText: { value: new THREE.Vector3() },
+                    uPulseHeart: { value: 0 }, uPulseText: { value: 0 },
+                    uVisibilityHeart: { value: 0.0 }, uVisibilityText: { value: 0.0 },
+                    uClapFactor: { value: 0.0 }, uExplosion: { value: 0.0 },
+                    uMousePos: { value: new THREE.Vector3() }, uMouseActive: { value: 0 }
+                },
+                transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+            });
+
+            const points = new THREE.Points(createParticleSystem(), material);
+            scene.add(points);
+            window.pointsMaterial = material;
+
+            const stars = createStarField();
+            scene.add(stars);
+            window.stars = stars;
+
+            const petals = createPetals();
+            scene.add(petals);
+            window.petals = petals;
+
+            const nebula = createNebula();
+            scene.add(nebula);
+            window.nebula = nebula;
+
+            animate();
+            document.getElementById('loading').innerText = "✨ Magic Ready ✨";
+            setTimeout(autoStart, 1500); // Auto start after a short delay
+        }
+
+        function startCamera() {
+            const videoElement = document.getElementById('input_video');
+            const canvasElement = document.getElementById('output_canvas');
+            const canvasCtx = canvasElement.getContext('2d');
+            const videoContainer = document.getElementById('video-container');
+
+            const hands = new Hands({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}` });
+            hands.setOptions({ maxNumHands: 2, modelComplexity: 0, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+
+            hands.onResults((results) => {
+                canvasCtx.save();
+                canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
+
+                if (window.pointsMaterial) {
+                    window.pointsMaterial.uniforms.uHandActiveHeart.value = 0;
+                    window.pointsMaterial.uniforms.uHandActiveText.value = 0;
+                }
+
+                if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                    videoContainer.classList.add('visible');
+                    statusText.innerText = "Interacting with the magic...";
+
+                    const numHands = results.multiHandLandmarks.length;
+
+                    // Clapping Detection (Hands close together)
+                    if (numHands === 2) {
+                        const h1 = results.multiHandLandmarks[0];
+                        const h2 = results.multiHandLandmarks[1];
+                        const dist = Math.sqrt(Math.pow(h1.x - h2.x, 2) + Math.pow(h1.y - h2.y, 2));
+
+                        // If hands are within 0.15 normalized distance, trigger pulse
+                        tClapFactor = (dist < 0.15) ? (1.0 - dist / 0.15) : 0.0;
+                    } else {
+                        tClapFactor = 0.0;
+                    }
+
+                    results.multiHandLandmarks.forEach((landmarks, idx) => {
+                        const label = results.multiHandedness[idx].label;
+                        const suffix = (label === "Left") ? "Heart" : "Text";
+                        const isOpen = landmarks[8].y < landmarks[6].y && landmarks[12].y < landmarks[10].y;
+
+                        if (numHands === 1) {
+                            if (isOpen) { tTextVis = 1.0; tHeartVis = 0.0; }
+                            else { tTextVis = 0.0; tHeartVis = 1.0; }
+                        } else {
+                            tTextVis = 1.0; tHeartVis = 1.0;
+                        }
+
+                        if (window.pointsMaterial) {
+                            window.pointsMaterial.uniforms[`uHandActive${suffix}`].value = 1.0;
+                            const x = (landmarks[0].x - 0.5) * 120, y = (0.5 - landmarks[0].y) * 120;
+                            const targetPos = new THREE.Vector3(x, y, 10);
+
+                            // Velocity Calculation
+                            handVel[suffix].subVectors(targetPos, lastHandPos[suffix]).multiplyScalar(0.8);
+                            lastHandPos[suffix].copy(targetPos);
+
+                            window.pointsMaterial.uniforms[`uHandPos${suffix}`].value.copy(targetPos);
+                            window.pointsMaterial.uniforms[`uHandVel${suffix}`].value.copy(handVel[suffix]);
+                        }
+                    });
+                } else {
+                    statusText.innerText = "Use hand gestures to reveal the magic...";
+                    tHeartVis = 0.0; tTextVis = 0.0;
+                }
+                canvasCtx.restore();
+            });
+
+            const mpCamera = new Camera(videoElement, {
+                onFrame: async () => { await hands.send({ image: videoElement }); },
+                width: 240, height: 180
+            });
+            mpCamera.start().catch(() => { statusText.innerText = "Camera access denied, mouse interaction active ❤️"; });
+        }
+
+        document.fonts.ready.then(initScene);
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+
+</html>
